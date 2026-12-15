@@ -66,9 +66,15 @@ const app = new Vue({
         },
         drawChart(){
             if(!this.$refs.chart || !this.$refs.chart.clientWidth) return
-            if(!chart) chart=echarts.init(this.$refs.chart)
-            chart.resize()
-            chart.setOption({animation:false,xAxis:{type:'category',data:times},yAxis:{type:'value'},
+            if(!chart){
+                chart=echarts.init(this.$refs.chart)
+                new ResizeObserver(([entry])=>{
+                    if(entry.contentRect.width && entry.contentRect.height) chart.resize()
+                }).observe(this.$refs.chart)
+            }
+            chart.setOption({animation:false,
+                grid:{left:16,right:36,top:20,bottom:8,containLabel:true},
+                xAxis:{type:'category',data:times,axisLabel:{hideOverlap:true}},yAxis:{type:'value'},
                 series:[{type:'line',data:values,color:'#e61919',areaStyle:{opacity:0.2}}]})
         },
         async poll(){
@@ -94,7 +100,6 @@ const app = new Vue({
         }
     }
 })
-window.addEventListener('resize',()=>chart && chart.resize())
 window.addEventListener('pywebviewready',async ()=>{
     await app.config(null)
     app.poll()

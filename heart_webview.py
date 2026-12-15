@@ -197,7 +197,7 @@ def main():
         loader = ctypes.WinDLL(str(ROOT / 'webview/lib/runtimes/win-x64/native/WebView2Loader.dll'))
         version = ctypes.c_void_p()
         if loader.GetAvailableCoreWebView2BrowserVersionString(None, ctypes.byref(version)) != 0:
-            if ctypes.windll.user32.MessageBoxW(None, '未找到 WebView2 运行时，是否打开微软下载页？安装后请重新启动。', '心率记录器', 0x34) == 6:
+            if ctypes.windll.user32.MessageBoxW(None, '未找到 WebView2 运行时，是否打开微软下载页？安装后请重新启动。', 'heart', 0x34) == 6:
                 os.startfile('https://developer.microsoft.com/microsoft-edge/webview2/')
             return 1
         ctypes.windll.ole32.CoTaskMemFree(version)
@@ -214,7 +214,7 @@ def main():
     worker.start()
     monitor = Monitor()
     api = Api(loop, monitor)
-    window = webview.create_window('心率记录器 · WebView2', desktop(), js_api=api,
+    window = webview.create_window('heart', desktop(), js_api=api,
                                    width=1200, height=800, confirm_close=not testing)
     passed = False
 

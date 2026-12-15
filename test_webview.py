@@ -55,5 +55,28 @@ def verify_window(window, loop, monitor, band):
     else:
         raise RuntimeError('OBS and desktop mismatch')
     print('PASS', band or 'simulation', sample, flush=True)
+    if not band:
+        assert js("document.title") == 'heart'
+        for mode in ('small', 'maximized', 'restored'):
+            if mode == 'small':
+                window.resize(900, 600)
+            elif mode == 'maximized':
+                window.maximize()
+            else:
+                window.restore()
+                js("document.querySelectorAll('.el-tabs__item')[0].click(); true")
+                time.sleep(.2)
+                js("document.querySelectorAll('.el-tabs__item')[1].click(); true")
+            time.sleep(.65)
+            wait("chart.getHeight()>0 && chart.getHeight()===app.$refs.chart.clientHeight")
+            height, gap, axis = js("""
+                (() => {
+                    const rect = app.$refs.chart.getBoundingClientRect()
+                    const zero = chart.convertToPixel({yAxisIndex:0},0)
+                    return [innerHeight, innerHeight-rect.bottom, rect.height-zero]
+                })()
+            """)
+            print('Layout', mode, height, gap, axis, flush=True)
+            assert 0 <= gap <= 45 and 20 <= axis <= 45, (mode, gap, axis)
     js("app.stopConnect(); app.stopServer(); true")
     wait("!app.connected && !app.obs && !app.stopConnectLoading && !app.stopServerLoading")
