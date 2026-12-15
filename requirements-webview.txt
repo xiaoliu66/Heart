@@ -1,0 +1,8 @@
+pywebview==6.2.1
+bleak==0.22.3
+websockets==13.1
+fastapi==0.115.2
+uvicorn==0.32.0
+loguru
+jinja2
+bottle

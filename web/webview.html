@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang=en>
+<head>
+    <title>心率记录器</title>
+    <!-- 生产环境版本，优化了尺寸和速度 -->
+    <script src="../static/js/vue.js"></script>
+    <!-- 引入样式 -->
+    <link rel="stylesheet" href="../static/element-ui/lib/theme-chalk/index.css">
+    <link rel="stylesheet" type="text/css" href="/static/style.css">
+    <!-- 引入组件库 -->
+    <script src="../static/element-ui/lib/index.js"></script>
+<script src="/static/js/echarts.js"></script></head>
+<body>
+
+<div id="app">
+    <el-container style="width: 100%;height: 100vh; border: 0px solid #eee" :v-loading="dataLoaded">
+        <el-main>
+            <el-tabs type="border-card" :stretch=true @tab-click="handleClickTab" tab-position="left"
+                     style="width: 99%; height: 94vh; padding-top: 3px; font-family: 'Microsoft YaHei'">
+                <el-tab-pane label="连接设备" style="font-size: 20px; height: 94vh;font-family: 'Microsoft YaHei'"
+                             :key="'first'" :lazy="true">
+                    <template>
+                        <el-button icon="el-icon-search"
+                                   :loading="searchLoading"
+                                   @click="handleSearch"
+                                   style="font-size: 15px; font-family: 'Microsoft YaHei'"
+                                   type="primary">
+                            搜索蓝牙设备
+                        </el-button>
+
+                        <el-button type="primary" icon="el-icon-link"
+                                   :loading="connectLoading"
+                                   :style="{ display: visibleConnect }"
+                                   style="font-size: 15px; font-family: 'Microsoft YaHei'"
+                                   @click="handleConnect">
+                            连接
+                        </el-button>
+                        <el-button type="danger" plain @click="stopConnect" :loading="stopConnectLoading"
+                                   :style="{ display: visibleStopConnect }" icon="el-icon-video-pause">
+                            断开
+                        </el-button>
+                    </template>
+                    <!--<el-button type="primary" icon="el-icon-link"
+                               style="font-size: 15px; font-family: 'Microsoft YaHei'"
+                               @click="getValue">
+                        获取
+                    </el-button>-->
+
+                    <el-table
+                            :data="tableData"
+                            :cell-style="rowStyle"
+                            v-loading="loading"
+                            @selection-change="handleSelectionChange"
+                            border
+                            stripe
+                            height="90%"
+                            style="width: 100%; margin-top: 10px; font-size: 15px; font-family: 'Microsoft YaHei'">
+                        <el-table-column
+                                type="selection"
+                                width="55">
+                        </el-table-column>
+                        <el-table-column
+                                prop="address"
+                                label="蓝牙地址"
+                                align="center">
+                        </el-table-column>
+                        <el-table-column
+                                prop="name"
+                                label="蓝牙名称"
+                                align="center">
+                        </el-table-column>
+                    </el-table>
+
+                </el-tab-pane>
+                <el-tab-pane label="实时心率" style="font-size: 14px; height: 94vh;font-family: 'Microsoft YaHei'"
+                             :key="'second'" :lazy="true">
+                    <template>
+                        <div class="heart"></div>
+                        <div class="num">
+                            <span style=" font-size: 30px; font-weight: bold; color: red ; float: left; margin-left: 5px;vertical-align: top;">{{heartNum}}</span>
+                            <span style="margin-left: 10px; vertical-align: -4px">次 /分</span>
+                            <span style="margin-left: 10px; vertical-align: -4px; font-size: 30px;"><i
+                                    class="el-icon-caret-top" style="color: red"></i></span>
+                            <span style="vertical-align: -4px; font-size: 30px;">{{maxHeartNum}}</span>
+                            <span style="margin-left: 10px; vertical-align: -4px; font-size: 30px;"><i
+                                    class="el-icon-caret-bottom" style="color: darkgrey"></i></span>
+                            <span style="vertical-align: -4px; font-size: 30px;">{{minHeartNum}}</span>
+                        </div>
+
+
+                        <div id="main" style="width: 100%; height: 75vh"
+                             ref="chart">
+
+                        </div>
+                    </template>
+                </el-tab-pane>
+                <el-tab-pane label="OBS插件" :lazy="true">
+                    <template>
+                        <p>该功能会启动一个网页服务，将该网址输入到Obs 来源->浏览器中可实现实时心率推送</p>
+                        <el-form ref="form" :model="form" label-width="80px">
+                            <el-form-item label="端口号" prop="port">
+                                <el-input-number v-model="form.port" :disabled="obs || startServerLoading" :min="8001" :max="65535"/>
+                            </el-form-item>
+
+                            <el-form-item label="地址">
+                                <div v-cloak>{{desc}} &nbsp;&nbsp;
+                                    <el-button @click="copy(desc)">点我复制</el-button>
+                                    <el-button type="primary" plain @click="startServer" :loading="startServerLoading"
+                                               :style="{ display: visibleStartServer }" icon="el-icon-video-play">启动服务
+                                    </el-button>
+                                    <el-button type="danger" plain @click="stopServer" :loading="stopServerLoading"
+                                               :style="{ display: visibleStopServer }" icon="el-icon-video-pause">停止服务
+                                    </el-button>
+                                </div>
+                            </el-form-item>
+
+                            <el-form-item>
+
+                            </el-form-item>
+                        </el-form>
+                    </template>
+                </el-tab-pane>
+                <el-tab-pane label="设置" :key="'fourth'">
+                    <template>
+                        <el-form ref="formConfig" :model="formConfig" label-width="200px"
+                                 style="font-size: 15px;font-family: 'Microsoft YaHei'">
+                            <el-form-item label="设备的Characteristic UUID" prop="port"
+                                          style="font-size: 15px;font-family: 'Microsoft YaHei'">
+                                <el-input v-model="formConfig.uuid"></el-input>
+                            </el-form-item>
+
+                            <el-form-item>
+                                <el-button type="primary" @click="onSubmitConfig">保存设置</el-button>
+                                <el-button :disabled="obs" @click="onBackConfig">还原默认设置</el-button>
+                            </el-form-item>
+                        </el-form>
+                    </template>
+                </el-tab-pane>
+                <el-tab-pane label="关于" :key="'five'">
+                    <template>
+                        心率记录器 <a >https://space.bilibili.com/31060761 @六道轮回lk</a>
+                    </template>
+                </el-tab-pane>
+            </el-tabs>
+        </el-main>
+
+    </el-container>
+</div>
+<script src="/static/js/heart_webview.js"></script></body></html>

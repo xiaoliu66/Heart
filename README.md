@@ -1,111 +1,42 @@
-# 基于PyQT5且可以用于OBS直播推流显示心率的心率记录软件
+# Heart 心率记录器
 
+通过蓝牙接收手环或手表广播的心率，在 Windows 桌面查看心率曲线，也可通过 OBS 浏览器来源显示当前、最高和最低心率。
 
+## 下载与运行
 
-![image-20241016164606647](README/image-20241016164606647.png)
+从 [v1.2.0 发布页](https://github.com/xiaoliu66/Heart/releases/tag/v1.2.0) 选择一种 Windows x64 版本。两个版本均无需安装 Python，使用系统的 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。缺少运行时时请按启动提示安装。
 
-![image-20241016164649410](README/image-20241016164649410.png)
+| 文件 | 使用方式 |
+|---|---|
+| `heart.7z` | 完整解压，双击 `heart/heart.exe`，保留同级 `_internal` 目录。 |
+| `heart-setup.exe` | 选择当前用户有写入权限的独立目录，安装完成后使用桌面快捷方式。可从 Windows 应用列表卸载。 |
 
-![image-20241016164720614](README/image-20241016164720614.png)
+两个版本共用 `%LOCALAPPDATA%\Heart-WebView2` 下的配置及浏览器缓存。卸载会保留这些数据。请避免同时运行两份程序。
 
-## 使用方法
+## 连接手环和 OBS
 
-1.下载压缩包，解压软件，双击 heart.exe 就可以打开软件。
+1. 打开电脑蓝牙和手环的心率广播。在“连接设备”中搜索，勾选一个设备并连接。
+2. 打开“实时心率”查看数据。图表最多保留最近 600 个点。
+3. 在“OBS插件”中启动服务，把显示的网址复制到 OBS 浏览器来源。默认地址为 `http://localhost:8888`。网页端口可选 8001–65535，另需本机 8000 端口传输心率数据。
+4. 如需自定义心率特征 UUID，在“设置”中保存并重新连接。
 
-注意: 解压软件的路径中不能带有中文，否则就会出现 could not find QtWebEngineProcess.exe 错误提示。
+## 开发与打包
 
-2.先打开运动手环、运动手表（支持心率广播功能）的心率广播功能，本人演示用的是华为手环8。
+`master` 使用 pywebview 和 WebView2。[pyqt5 分支](https://github.com/xiaoliu66/Heart/tree/pyqt5) 保留旧版源码、依赖及 cx_Freeze 打包方式，对应标签 `1.1.0`。
 
-3.点击 "搜索蓝牙设备" 按钮，搜索附近蓝牙设备信息，找到自己的设备蓝牙，点击连接。
+使用 Windows x64、Python 3.12 和 NSIS 3。确保能运行 makensis，或将 NSIS 安装到默认位置。以下命令在项目根目录的 PowerShell 中执行。
 
-4.连接设备成功后，点击左侧边栏 "实时心率" 即可查看当前自己心率（由左到右依次是，最新值，最大值，最小值）
-
-
-
-
-
-
-
-## 软件架构
-
-基于PyQt5 的webEnginer功能，用 vue + elementUI 做前端，后端服务用的是Python.
-
-前端和后端的通信，用的是 qwebchannel.js
-
-蓝牙库 bleak
-
-
-
-
-
-## 开发调试
-
-在运行参数后面加上 参数，本地通过浏览器即可显示js运行的日志
-
-```js
---remote-debugging-port=8123
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-webview-build.txt
+.\.venv\Scripts\python.exe heart_webview.py --smoke-test
+.\.venv\Scripts\python.exe heart_webview.py
+.\.venv\Scripts\python.exe build_webview.py
 ```
 
+关闭运行中的 Heart 后再构建。构建脚本会重新生成 `dist-webview/heart`，校验压缩包内文件，并从临时目录运行模拟心率和 OBS 测试。最终文件为 `dist-webview/heart.7z` 和 `dist-webview/heart-setup.exe`。仅运行源码可使用 `requirements-webview.txt`。
 
-
-![image-20241016165626114](README/image-20241016165626114.png)
-
-python3 pyqt5-html5-demo.py --remote-debugging-port=8123
-
-## QWebEngineView版本
-
-有一次调试，卸载了PyQt5==5.15.10 版本，安装了其他版本发现运行代码，不报错，页面就是不出来。
-最后打断点是在webview那里出现的，于是先装回原先的PyQt5版本，然后再把
-PyQtWebEngine-5.15.6 给卸载后，再重新安装发现自动升级到了PyQtWebEngine-5.15.7版本。
-再次运行，界面就出来了。
-
-
-## 软件打包
-
-用的是cx_Freeze 打包，打包成压缩包。直接双击heart.exe就可以运行，不用配置环境。
-
-#### build方式打包成exe文件，可以脱离python环境运行
-
-```python
-python setup.py build
-```
-
-#### bdist_msi方式可以打包成windows下msi格式的安装包文件
-
-```python
-python setup.py bdist_msi  
-```
-
-
-
-cx_Freeze 的版本不宜太高，经测试 
-    7.2.3 编译失败
-    7.2.0 7.1.1 编译成功，运行软件时，html页面没有渲染出来。
-
-2024.11.14 7.0.0升级到7.2.5版本，成功打包并且缩小了打包体积。
-
-## 其他依赖版本
-
-* echarts 5.5.1
-* sql.js 1.5.0
-
-## 生成requirements.txt
-
-
-pipreqs 可以通过扫描项目目录，帮助我们仅生成当前项目的依赖清单。
-
-通过以下命令安装：
-
-```python
-pip install pipreqs
-```
-
-
-运行：
-
-```python
-pipreqs ./
-```
+真机联测可执行 `heart_webview.py --test-band "设备广播名称"`，测试结束后自动断开。
 
 
 

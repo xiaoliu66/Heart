@@ -1,2 +1,6 @@
 .idea/*
 /application.log
+/build-webview/
+/dist-webview/
+__pycache__/
+/.venv/
